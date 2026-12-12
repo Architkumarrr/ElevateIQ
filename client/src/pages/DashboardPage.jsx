@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Briefcase, FileText, Sparkles, UserRound, Brain, AlertCircle, BookOpen, Target, TrendingUp, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Briefcase, FileText, Sparkles, UserRound, Brain, AlertCircle, BookOpen, Target, TrendingUp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 
@@ -11,10 +11,8 @@ const tools = [
 ];
 
 export default function DashboardPage() {
-  const { user, updateUser } = useAuth();
+  const { user } = useAuth();
   const [summary, setSummary] = useState(null);
-  const [targetRole, setTargetRole] = useState(user?.targetRole || "");
-  const [savingRole, setSavingRole] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -25,23 +23,8 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const saveTargetRole = async () => {
-    setSavingRole(true);
-    setError("");
-    try {
-      const { data } = await api.put("/auth/profile", { targetRole });
-      updateUser(data.user);
-      const refreshed = await api.get("/dashboard");
-      setSummary(refreshed.data);
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not save your target role.");
-    } finally {
-      setSavingRole(false);
-    }
-  };
-
   const stats = summary?.totals || { resumes: 0, applications: 0, assessments: 0 };
-  const careerFit = summary?.careerFit?.targetRole === targetRole ? summary.careerFit : null;
+  const careerFit = summary?.careerFit;
   const metrics = [
     { label: "Resumes", value: stats.resumes, icon: FileText, color: "#6366f1", href: "/resume" },
     { label: "Applications", value: stats.applications, icon: Briefcase, color: "#10b981", href: "/applications" },
@@ -64,35 +47,14 @@ export default function DashboardPage() {
 
     {error && <div className="alert alert-error"><AlertCircle size={16} />{error}</div>}
     {loading ? <div className="card" style={{ textAlign: "center", color: "var(--muted-fg)" }}>Loading your MongoDB activity…</div> : !error && <>
-      <section id="career-fit" className="card" style={{ marginBottom: "1.5rem", overflow: "hidden", background: "linear-gradient(120deg, var(--card-bg), var(--primary-light))", border: "1px solid var(--card-border)", scrollMarginTop: "6rem" }}>
-        <div className="career-fit-overview" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.4fr) minmax(210px, .6fr)", gap: "1.25rem", alignItems: "center" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: ".55rem", marginBottom: ".35rem", color: "var(--primary)" }}><Target size={19} /><span style={{ fontSize: ".78rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>Personal career snapshot</span></div>
-            <h2 style={{ fontSize: "1.45rem", fontWeight: 850, marginBottom: ".3rem" }}>Career Fit</h2>
-            <p style={{ color: "var(--muted-fg)", fontSize: ".9rem", marginBottom: ".9rem" }}>Your latest assessment scores mapped to the skills your target role needs.</p>
-            <div style={{ display: "flex", alignItems: "end", gap: ".55rem", flexWrap: "wrap" }}>
-              <label style={{ display: "grid", gap: ".3rem", minWidth: 220, color: "var(--muted-fg)", fontSize: ".8rem", fontWeight: 650 }} htmlFor="career-target-role">Target domain
-                <select id="career-target-role" value={targetRole} onChange={(event) => setTargetRole(event.target.value)}>
-                  <option value="">Choose a domain</option><option>Frontend Developer</option><option>Backend Developer</option><option>Full-Stack Developer</option>
-                </select>
-              </label>
-              <button type="button" className="btn btn-primary btn-sm" onClick={saveTargetRole} disabled={savingRole || !targetRole || targetRole === (summary?.careerFit?.targetRole || "")}>{savingRole ? "Saving…" : "Update Career Fit"}</button>
-            </div>
-            <p style={{ color: "var(--muted-fg)", fontSize: ".78rem", marginTop: ".55rem" }}>Rule-based result from your saved quizzes. No AI-generated score.</p>
-          </div>
-          <div style={{ padding: "1rem", borderRadius: "var(--radius-md)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-            {!careerFit ? <><p style={{ fontWeight: 750 }}>{targetRole ? "Update your target domain" : "Your role readiness"}</p><p style={{ color: "var(--muted-fg)", fontSize: ".84rem", marginTop: ".3rem" }}>{targetRole ? "Update Career Fit to calculate your score." : "Choose a target domain to compare your assessment history."}</p></> : <>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: ".6rem", alignItems: "center" }}><span style={{ color: "var(--muted-fg)", fontSize: ".83rem" }}>Readiness score</span><strong style={{ color: "var(--primary)", fontSize: "1.6rem" }}>{careerFit?.score == null ? "—" : `${careerFit.score}%`}</strong></div>
-              <p style={{ fontSize: ".82rem", fontWeight: 700, marginTop: ".15rem" }}>{targetRole}</p>
-              <div role="progressbar" aria-label="Career readiness score" aria-valuenow={careerFit?.score ?? 0} aria-valuemin="0" aria-valuemax="100" style={{ height: 8, borderRadius: 10, overflow: "hidden", background: "var(--muted-bg)", margin: ".6rem 0 .45rem" }}><div style={{ width: `${careerFit?.score ?? 0}%`, height: "100%", background: "linear-gradient(90deg, #6366f1, #a855f7)", transition: "width .25s ease" }} /></div>
-              <p style={{ color: "var(--muted-fg)", fontSize: ".76rem" }}>{careerFit?.assessedCount || 0} of {careerFit?.totalSkills || 0} role skills assessed{careerFit?.score != null ? " · average of your latest scores" : " · take an assessment to begin"}</p>
-            </>}
-          </div>
+      <section className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1.2rem", flexWrap: "wrap", marginBottom: "1.5rem", background: "linear-gradient(120deg, var(--card-bg), var(--primary-light))", border: "1px solid var(--card-border)" }}>
+        <div style={{ flex: "1 1 280px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: ".5rem", color: "var(--primary)", marginBottom: ".3rem" }}><Target size={18} /><span style={{ fontSize: ".76rem", fontWeight: 800, letterSpacing: ".07em", textTransform: "uppercase" }}>Career direction</span></div>
+          <h2 style={{ fontSize: "1.2rem", fontWeight: 800 }}>{careerFit?.targetRole || "Set a target role"}</h2>
+          <p style={{ color: "var(--muted-fg)", fontSize: ".86rem", marginTop: ".25rem" }}>{careerFit?.targetRole ? `${careerFit.assessedCount} of ${careerFit.totalSkills} role skills assessed from your latest quizzes.` : "Choose a role to compare your quiz scores with its skill requirements."}</p>
         </div>
-        {targetRole && <div className="cards-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: ".7rem", marginTop: "1rem" }}>
-          <div style={{ padding: ".75rem .9rem", borderRadius: "var(--radius-sm)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}><strong style={{ display: "block", fontSize: ".8rem", marginBottom: ".35rem" }}>Focus next</strong>{careerFit?.focusAreas?.length ? <div style={{ display: "flex", gap: ".35rem", flexWrap: "wrap" }}>{careerFit.focusAreas.slice(0, 3).map((item) => <span key={item.skill} className="growth-badge">{item.skill}{item.score === null ? " · assess" : ` · ${item.score}%`}</span>)}</div> : <span style={{ color: "var(--muted-fg)", fontSize: ".82rem" }}>Take assessments to see your next focus areas.</span>}</div>
-          <div style={{ padding: ".75rem .9rem", borderRadius: "var(--radius-sm)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}><strong style={{ display: "block", fontSize: ".8rem", marginBottom: ".35rem" }}>Strong skills</strong>{careerFit?.strengths?.length ? <div style={{ display: "flex", gap: ".35rem", flexWrap: "wrap" }}>{careerFit.strengths.map((item) => <span key={item.skill} style={{ display: "inline-flex", alignItems: "center", gap: ".2rem", color: "#10b981", fontSize: ".82rem", fontWeight: 700 }}><CheckCircle2 size={14} />{item.skill} · {item.score}%</span>)}</div> : <span style={{ color: "var(--muted-fg)", fontSize: ".82rem" }}>80%+ assessment scores appear here.</span>}<Link to="/quiz" className="btn btn-outline btn-sm" style={{ marginTop: ".55rem" }}>Assess skills <ArrowRight size={13} /></Link></div>
-        </div>}
+        <div style={{ minWidth: 140, textAlign: "center" }}><strong style={{ display: "block", color: "var(--primary)", fontSize: "1.7rem" }}>{careerFit?.score == null ? "—" : `${careerFit.score}%`}</strong><span style={{ color: "var(--muted-fg)", fontSize: ".78rem" }}>Career Fit score</span></div>
+        <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}><Link to="/career-fit" className="btn btn-primary btn-sm">Open Career Fit <ArrowRight size={14} /></Link><Link to="/quiz" className="btn btn-outline btn-sm">Take assessment</Link></div>
       </section>
 
       <div className="cards-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", marginBottom: "2rem" }}>

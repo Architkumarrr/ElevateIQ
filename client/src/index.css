@@ -1029,6 +1029,8 @@ textarea {
 
 @media (max-width: 768px) {
   .career-fit-overview { grid-template-columns: 1fr !important; }
+  .career-skill-row { grid-template-columns: minmax(0, 1fr) minmax(90px, 1fr) !important; gap: .55rem !important; }
+  .career-skill-row > span { grid-column: 1 / -1; text-align: left !important; }
   .hero-heading {
     font-size: 1.65rem;
     line-height: 1.25;

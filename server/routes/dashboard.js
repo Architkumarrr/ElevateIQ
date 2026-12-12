@@ -42,6 +42,11 @@ router.get("/", protect, async (req, res, next) => {
       score: evaluatedSkills.length ? Math.round(evaluatedSkills.reduce((total, item) => total + item.score, 0) / evaluatedSkills.length) : null,
       assessedCount: evaluatedSkills.length,
       totalSkills: requiredSkills.length,
+      coveragePercentage: requiredSkills.length ? Math.round(evaluatedSkills.length / requiredSkills.length * 100) : 0,
+      skills: requiredSkills.map((skill) => {
+        const score = latestScores.has(skill) ? latestScores.get(skill) : null;
+        return { skill, score, status: score === null ? "Not assessed" : score < 70 ? "Needs practice" : score < 80 ? "Developing" : "Strong" };
+      }),
       strengths: evaluatedSkills.filter((item) => item.score >= 80).sort((a, b) => b.score - a.score).slice(0, 3),
       focusAreas: requiredSkills.map((skill) => ({ skill, score: latestScores.has(skill) ? latestScores.get(skill) : null })).filter((item) => item.score === null || item.score < 70).slice(0, 4),
     };

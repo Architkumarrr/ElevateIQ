@@ -69,9 +69,11 @@ router.get("/improvement-plan", async (req, res, next) => {
     for (const attempt of attempts) {
       let group = grouped.get(attempt.category);
       if (!group) {
-        group = { category: attempt.category, latestScore: attempt.quizScore, latestCorrect: attempt.correctCount, latestTotal: attempt.totalQuestions, latestDate: attempt.createdAt, topicTotals: new Map() };
+        group = { category: attempt.category, latestScore: attempt.quizScore, latestCorrect: attempt.correctCount, latestTotal: attempt.totalQuestions, latestDate: attempt.createdAt, attemptCount: 0, recentScores: [], topicTotals: new Map() };
         grouped.set(attempt.category, group);
       }
+      group.attemptCount += 1;
+      if (group.recentScores.length < 5) group.recentScores.push({ score: attempt.quizScore, date: attempt.createdAt });
       for (const item of attempt.questions || []) {
         const topic = item.topic || topicsByCategory[attempt.category]?.get(item.question);
         if (!topic) continue;
@@ -129,9 +131,9 @@ router.get("/improvement-plan", async (req, res, next) => {
       const topics = [...group.topicTotals.values()].map((stat) => ({ ...stat, percentage: Math.round(stat.correct / stat.total * 100), status: stat.correct / stat.total < 0.7 ? "Improve" : stat.correct / stat.total >= 0.8 ? "Strong" : "Practice" }))
         .sort((a, b) => a.percentage - b.percentage);
       const weakTopics = topics.filter((item) => item.status === "Improve").map((item) => ({ ...item, suggestion: suggestions[item.topic] || `Review ${item.topic}, then retry questions on this topic.`, resourceUrl: resources[group.category] }));
-      return { category: group.category, latestScore: group.latestScore, latestCorrect: group.latestCorrect, latestTotal: group.latestTotal, latestPercentage: group.latestScore, latestDate: group.latestDate, topics, weakTopics };
+      return { category: group.category, latestScore: group.latestScore, latestCorrect: group.latestCorrect, latestTotal: group.latestTotal, latestPercentage: group.latestScore, latestDate: group.latestDate, previousScore: group.recentScores[1]?.score ?? null, scoreChange: group.recentScores.length > 1 ? group.latestScore - group.recentScores[1].score : null, recentScores: group.recentScores, attempts: group.attemptCount, topics, weakTopics };
     });
-    return res.json({ rules: { improveBelowPercentage: 70, strongAtPercentage: 80, note: "Topic status uses saved question results: below 70% = improve, 70–79% = practice, 80% or above = strong." }, technologies });
+    return res.json({ summary: { assessmentCount: attempts.length, technologyCount: technologies.length, topicCount: technologies.reduce((total, technology) => total + technology.topics.length, 0), weakTopicCount: technologies.reduce((total, technology) => total + technology.weakTopics.length, 0) }, rules: { improveBelowPercentage: 70, strongAtPercentage: 80, note: "Topic status uses your saved answers across attempts: below 70% = focus, 70–79% = practice, 80% or above = strong. Score change compares the latest attempt with the previous attempt in that category." }, technologies });
   } catch (error) { return next(error); }
 });
 

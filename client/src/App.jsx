@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const CareerFitPage = lazy(() => import("./pages/CareerFitPage"));
 const ResumePage = lazy(() => import("./pages/ResumePage"));
 const QuizPage = lazy(() => import("./pages/QuizPage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
@@ -33,6 +34,7 @@ export default function App() {
                 <Route path="/onboarding" element={<PrivateRoute><OnboardingPage /></PrivateRoute>} />
                 <Route path="/profile" element={<PrivateRoute><OnboardingPage /></PrivateRoute>} />
                 <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+                <Route path="/career-fit" element={<OnboardedRoute><CareerFitPage /></OnboardedRoute>} />
                 <Route path="/resume" element={<OnboardedRoute><ResumePage /></OnboardedRoute>} />
                 <Route path="/quiz" element={<OnboardedRoute><QuizPage /></OnboardedRoute>} />
                 <Route path="/applications" element={<OnboardedRoute><ApplicationsPage /></OnboardedRoute>} />
