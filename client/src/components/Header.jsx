@@ -5,12 +5,12 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
 const links = [
-  { label: "Resume Builder", href: "/resume", icon: FileText },
-  { label: "Skill Assessment", href: "/quiz", icon: Brain },
-  { label: "Job Tracker", href: "/applications", icon: Briefcase },
-  { label: "Skill Plan", href: "/skill-plan", icon: Target },
-  { label: "Learning", href: "/learning-resources", icon: BookOpen },
   { label: "Career Fit", href: "/dashboard#career-fit", icon: TrendingUp },
+  { label: "Skill Assessment", href: "/quiz", icon: Brain },
+  { label: "Skill Plan", href: "/skill-plan", icon: Target },
+  { label: "Resume Builder", href: "/resume", icon: FileText },
+  { label: "Job Tracker", href: "/applications", icon: Briefcase },
+  { label: "Learning", href: "/learning-resources", icon: BookOpen },
 ];
 
 export default function Header() {
