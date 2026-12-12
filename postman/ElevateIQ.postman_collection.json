@@ -1,0 +1,52 @@
+{
+  "info": {
+    "_postman_id": "716a17ee-83db-457d-90f8-2c2c528c440d",
+    "name": "ElevateIQ API",
+    "description": "Register or log in first. The auth requests save a JWT in the selected Postman environment. Protected CRUD and assessment requests use that token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+  "item": [
+    {
+      "name": "Authentication and Profile",
+      "item": [
+        { "name": "Register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{registerName}}\",\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"{{registerPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/register" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Account created', () => pm.response.to.have.status(201));", "const data = pm.response.json();", "if (data.token) pm.environment.set('token', data.token);"] } }] },
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"{{registerPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/login" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login succeeds', () => pm.response.to.have.status(200));", "const data = pm.response.json();", "if (data.token) pm.environment.set('token', data.token);"] } }] },
+        { "name": "Current Profile", "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Profile is returned', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Update Profile", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{registerName}}\",\n  \"industry\": \"tech-software-development\",\n  \"careerInterests\": [\"Full stack development\"],\n  \"education\": \"Bachelor's degree\",\n  \"college\": \"Your College\",\n  \"skills\": [\"React\", \"Node.js\", \"MongoDB\"],\n  \"bio\": \"Web development student\",\n  \"state\": \"Karnataka\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/profile" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Profile is updated', () => pm.response.to.have.status(200));"] } }] }
+      ]
+    },
+    {
+      "name": "Dashboard and Resume",
+      "item": [
+        { "name": "Dashboard Analytics", "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Dashboard uses authenticated data', () => pm.response.to.have.status(200));", "pm.test('Dashboard totals are present', () => pm.expect(pm.response.json().totals).to.have.property('applications'));"] } }] },
+        { "name": "Learning Progress", "request": { "method": "GET", "url": "{{baseUrl}}/api/learning-progress" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Learning progress is returned', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().technologies).to.have.length(6); });"] } }] },
+        { "name": "Update CSS Learning Progress", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"In Progress\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/learning-progress/CSS" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Learning progress is saved', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Get Resume", "request": { "method": "GET", "url": "{{baseUrl}}/api/resume" } },
+        { "name": "Save Resume", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"# {{registerName}}\\n\\n## Career Objective\\nWeb development student\\n\\n## Education\\nYour degree and college\\n\\n## Skills\\nReact, Node.js, MongoDB\\n\\n## Projects\\nElevateIQ\\n\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/resume" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resume saved', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Delete Resume", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/resume" } }
+      ]
+    },
+    {
+      "name": "Skill Assessment",
+      "item": [
+        { "name": "Quiz Categories", "request": { "method": "GET", "url": "{{baseUrl}}/api/quiz/categories" } },
+        { "name": "Assessment History", "request": { "method": "GET", "url": "{{baseUrl}}/api/quiz" } },
+        { "name": "Skill Improvement Plan", "request": { "method": "GET", "url": "{{baseUrl}}/api/quiz/improvement-plan" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Rule-based plan is returned', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.property('rules'); });"] } }] },
+        { "name": "Generate JavaScript Quiz", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"category\": \"JavaScript\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/quiz/generate" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Questions are returned without answer keys', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().questions[0]).not.to.have.property('correct'); });"] } }] },
+        { "name": "Submit JavaScript Assessment", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"category\": \"JavaScript\",\n  \"answers\": [\n    { \"questionIndex\": 0, \"selectedOptionIndex\": 0 },\n    { \"questionIndex\": 1, \"selectedOptionIndex\": 0 },\n    { \"questionIndex\": 2, \"selectedOptionIndex\": 0 },\n    { \"questionIndex\": 3, \"selectedOptionIndex\": 0 },\n    { \"questionIndex\": 4, \"selectedOptionIndex\": 0 }\n  ]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/quiz/submit" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Score is calculated and saved', () => { pm.response.to.have.status(201); pm.expect(pm.response.json()).to.have.property('quizScore'); });"] } }] }
+      ]
+    },
+    {
+      "name": "Job Applications",
+      "item": [
+        { "name": "List Applications", "request": { "method": "GET", "url": "{{baseUrl}}/api/applications" } },
+        { "name": "Create Application", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"companyName\": \"Example Company\",\n  \"jobRole\": \"Junior Developer\",\n  \"location\": \"Remote\",\n  \"status\": \"APPLIED\",\n  \"appliedDate\": \"2026-01-15\",\n  \"userNote\": \"Follow up next week\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/applications" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Application created', () => pm.response.to.have.status(201));", "const data = pm.response.json();", "if (data._id) pm.environment.set('applicationId', data._id);"] } }] },
+        { "name": "Update Application", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"INTERVIEW_SCHEDULED\",\n  \"userNote\": \"Interview scheduled\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/applications/{{applicationId}}" } },
+        { "name": "Delete Application", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/applications/{{applicationId}}" } }
+      ]
+    },
+    { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Logout endpoint accepts authenticated session', () => pm.response.to.have.status(200));", "pm.environment.unset('token');"] } }] },
+    { "name": "Unauthorized Request (negative check)", "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{baseUrl}}/api/auth/me" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Protected route rejects missing token', () => pm.response.to.have.status(401));"] } }] }
+  ]
+}
