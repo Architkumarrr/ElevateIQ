@@ -15,6 +15,8 @@ const TOPICS = [
 export default function QuizPage() {
   const [phase, setPhase] = useState("setup");
   const [category, setCategory] = useState("HTML");
+  const [questionCount, setQuestionCount] = useState(5);
+  const [assessmentId, setAssessmentId] = useState("");
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState([]);
   const [current, setCurrent] = useState(0);
@@ -38,8 +40,8 @@ export default function QuizPage() {
   const start = async () => {
     setLoading(true); setError("");
     try {
-      const { data } = await api.post("/quiz/generate", { category });
-      setQuestions(data.questions); setAnswers(Array(data.questions.length).fill(null)); setCurrent(0); setResult(null); setPhase("quiz");
+      const { data } = await api.post("/quiz/generate", { category, questionCount });
+      setAssessmentId(data.assessmentId); setQuestions(data.questions); setAnswers(Array(data.questions.length).fill(null)); setCurrent(0); setResult(null); setPhase("quiz");
     } catch (err) { setError(err.response?.data?.message || "Could not start the assessment."); }
     finally { setLoading(false); }
   };
@@ -48,8 +50,8 @@ export default function QuizPage() {
     if (answers.some((answer) => answer === null)) { setError("Please answer every question before submitting."); return; }
     setLoading(true); setError("");
     try {
-      const payload = answers.map((selectedOptionIndex, questionIndex) => ({ questionIndex, selectedOptionIndex }));
-      const { data } = await api.post("/quiz/submit", { category, answers: payload });
+      const payload = answers.map((selectedOptionIndex, index) => ({ questionId: questions[index].id, selectedOptionIndex }));
+      const { data } = await api.post("/quiz/submit", { assessmentId, answers: payload });
       setResult(data); setPhase("results"); await loadHistory();
     } catch (err) { setError(err.response?.data?.message || "Could not submit your assessment."); }
     finally { setLoading(false); }
@@ -65,9 +67,15 @@ export default function QuizPage() {
     {phase === "setup" && <>
       <div className="card" style={{ marginBottom: "1.5rem" }}>
         <h2 style={{ fontSize: "1.2rem", fontWeight: 750, marginBottom: "0.4rem" }}>Choose a quiz category</h2>
-        <p style={{ color: "var(--muted-fg)", fontSize: "0.88rem", marginBottom: "1.25rem" }}>Each assessment has five multiple-choice questions. Your score is calculated and saved by the server.</p>
+        <p style={{ color: "var(--muted-fg)", fontSize: "0.88rem", marginBottom: "1rem" }}>Fresh questions are generated for each attempt and your answers and score are saved securely.</p>
         <div className="cards-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.9rem", marginBottom: "1.4rem" }}>
           {TOPICS.map(({ name, icon: Icon, desc }) => <button key={name} type="button" onClick={() => setCategory(name)} className="card hover-scale" style={{ textAlign: "left", cursor: "pointer", border: `2px solid ${category === name ? "var(--primary)" : "var(--card-border)"}`, background: category === name ? "var(--primary-light)" : "var(--card-bg)" }}><div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.55rem" }}><Icon size={20} color="var(--primary)" /><strong>{name}</strong></div><p style={{ fontSize: "0.82rem", color: "var(--muted-fg)" }}>{desc}</p></button>)}
+        </div>
+        <div style={{ marginBottom: "1.3rem" }}>
+          <p style={{ fontWeight: 700, fontSize: ".9rem", marginBottom: ".55rem" }}>Choose question count</p>
+          <div style={{ display: "flex", gap: ".65rem" }}>
+            {[5, 10].map((count) => <button key={count} type="button" onClick={() => setQuestionCount(count)} className="btn btn-outline" aria-pressed={questionCount === count} style={{ borderColor: questionCount === count ? "var(--primary)" : undefined, background: questionCount === count ? "var(--primary-light)" : undefined }}>{count} Questions</button>)}
+          </div>
         </div>
         <button className="btn btn-primary btn-lg glow-btn" onClick={start} disabled={loading}><Play size={17} />{loading ? "Loading Questions…" : `Start ${category} Assessment`}</button>
       </div>
@@ -85,7 +93,7 @@ export default function QuizPage() {
 
     {phase === "results" && result && <div style={{ maxWidth: 840, margin: "0 auto" }}>
       <div className="card" style={{ textAlign: "center", padding: "2.5rem 2rem", marginBottom: "1.4rem" }}><div className="brand-icon-wrapper" style={{ margin: "0 auto 0.9rem", width: 58, height: 58 }}><Trophy size={26} /></div><h2 style={{ fontSize: "1.65rem", fontWeight: 800 }}>Assessment Complete</h2><div style={{ fontSize: "2.3rem", fontWeight: 850, color: "var(--primary)", margin: "0.4rem 0" }}>{result.quizScore}%</div><p style={{ fontWeight: 700 }}>{result.performanceLevel}</p><p style={{ color: "var(--muted-fg)", marginTop: "0.55rem" }}>{result.correctCount} correct · {result.incorrectCount} incorrect · {result.totalQuestions} questions</p><p style={{ marginTop: "0.85rem" }}>{result.improvementTip}</p><button className="btn btn-outline" style={{ marginTop: "1rem" }} onClick={() => { setPhase("setup"); setResult(null); }}><RotateCcw size={16} /> Back to Assessments</button></div>
-      <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "0.8rem" }}>Answer Review</h3><div style={{ display: "grid", gap: "0.8rem", marginBottom: "1.2rem" }}>{result.questions.map((item, index) => <div key={index} className="card" style={{ borderLeft: `4px solid ${item.isCorrect ? "#10b981" : "#f43f5e"}` }}><div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem" }}>{item.isCorrect ? <CheckCircle size={17} color="#10b981" /> : <XCircle size={17} color="#f43f5e" />}<strong>{item.question}</strong></div><p style={{ color: "var(--muted-fg)", fontSize: "0.88rem" }}>Your answer: {item.userAnswer}</p></div>)}</div>
+      <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "0.8rem" }}>Answer Review</h3><div style={{ display: "grid", gap: "0.8rem", marginBottom: "1.2rem" }}>{result.questions.map((item, index) => <div key={index} className="card" style={{ borderLeft: `4px solid ${item.isCorrect ? "#10b981" : "#f43f5e"}` }}><div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem" }}>{item.isCorrect ? <CheckCircle size={17} color="#10b981" /> : <XCircle size={17} color="#f43f5e" />}<strong>{item.question}</strong></div><p style={{ color: "var(--muted-fg)", fontSize: "0.88rem" }}>Topic: {item.topic}</p><p style={{ color: "var(--muted-fg)", fontSize: "0.88rem" }}>Your answer: {item.userAnswer}</p>{!item.isCorrect && <p style={{ color: "var(--foreground)", fontSize: "0.88rem", marginTop: ".35rem" }}><strong>Correct answer:</strong> {item.correctAnswer}</p>}<p style={{ color: "var(--muted-fg)", fontSize: "0.88rem", marginTop: ".35rem" }}><strong>Explanation:</strong> {item.explanation}</p></div>)}</div>
       <button className="btn btn-primary" onClick={() => { setPhase("setup"); setResult(null); }}><ArrowLeft size={16} /> Assessment History</button>
     </div>}
   </div>;

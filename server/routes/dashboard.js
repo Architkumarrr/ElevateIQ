@@ -13,10 +13,10 @@ router.get("/", protect, async (req, res, next) => {
       Resume.countDocuments({ userId }),
       JobApplication.countDocuments({ userId }),
       JobApplication.aggregate([{ $match: { userId } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
-      Assessment.countDocuments({ userId }),
-      Assessment.findOne({ userId }).sort({ createdAt: -1 }).select("category quizScore createdAt"),
+      Assessment.countDocuments({ userId, status: { $ne: "in_progress" } }),
+      Assessment.findOne({ userId, status: { $ne: "in_progress" } }).sort({ createdAt: -1 }).select("category quizScore createdAt"),
       JobApplication.find({ userId }).sort({ createdAt: -1 }).limit(5).select("companyName jobRole status createdAt"),
-      Assessment.find({ userId }).sort({ createdAt: -1 }).limit(5).select("category quizScore createdAt"),
+      Assessment.find({ userId, status: { $ne: "in_progress" } }).sort({ createdAt: -1 }).limit(5).select("category quizScore createdAt"),
       Resume.findOne({ userId }).select("updatedAt"),
       LearningProgress.findOne({ userId }).lean(),
     ]);

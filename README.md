@@ -10,6 +10,7 @@ The existing React and CSS design system is retained. Account and career data ar
 - Complete and edit personal, education, skills and career-interest profile information.
 - Create/update one resume per account, preview it live, delete it, and export its preview to PDF.
 - Take server-scored MCQs in HTML, CSS, JavaScript, React, Node.js and MongoDB; review saved attempts.
+- Generate fresh quiz questions with Gemini, choose 5 or 10 questions, and review explanations after submission.
 - Review a rule-based skill improvement plan derived from saved question answers and topic tags.
 - Browse searchable official learning documentation and save per-technology learning progress to MongoDB.
 - Create, view, edit and delete job applications using the existing statuses: Applied, Interview Scheduled, Offered and Rejected.
@@ -32,7 +33,9 @@ The existing React and CSS design system is retained. Account and career data ar
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
-5. Keep `server/.env` private. It is ignored by Git; never paste its values into source files, Postman exports, or screenshots.
+5. Set `GEMINI_API_KEY` in `server/.env` and in the deployed backend environment to enable fresh Skill Assessment questions. Keep this key server-side; never add it to the frontend. `GEMINI_MODEL` is optional and defaults to `gemini-3.7-flash`.
+
+6. Keep `server/.env` private. It is ignored by Git; never paste its values into source files, Postman exports, or screenshots.
 
 The API refuses to start if `DATABASE_URL` or a valid `JWT_SECRET` is missing, or if MongoDB cannot be reached. This prevents requests from silently writing to temporary memory.
 
@@ -76,8 +79,8 @@ Protected routes require `Authorization: Bearer <token>` from registration or lo
 | GET | `/api/quiz/categories` | List supported assessment topics |
 | GET | `/api/quiz` | Read the current user's assessment history |
 | GET | `/api/quiz/improvement-plan` | Get topic-level accuracy and rule-based practice suggestions from saved attempts |
-| POST | `/api/quiz/generate` | Get questions without correct answers |
-| POST | `/api/quiz/submit` | Submit answers; server grades and stores the attempt |
+| POST | `/api/quiz/generate` | Generate 5 or 10 fresh questions and save the pending attempt in MongoDB; answer keys stay server-side |
+| POST | `/api/quiz/submit` | Submit answers by assessment/question ID; server grades, saves and returns explanations |
 | GET | `/api/applications` | List the current user's job applications |
 | POST | `/api/applications` | Create an application |
 | PUT | `/api/applications/:id` | Update an owned application |
@@ -89,7 +92,7 @@ All user-specific queries are scoped to the authenticated MongoDB user ID. Valid
 
 - **Users:** account credentials (bcrypt hash only) and profile/onboarding fields.
 - **Resumes:** one resume document per user, linked through `userId`.
-- **Assessments:** quiz category, submitted answers with topic tags, server-calculated score and date, linked through `userId`. Correct answers are kept in the server-side question bank and are not returned before submission.
+- **Assessments:** Gemini-generated question sets, answer keys, explanations, submitted answers, topic tags, scores and completion state, linked through `userId`. Pending assessments are persisted in MongoDB; answer keys are excluded from generation responses and returned only after submission.
 - **LearningProgress:** six per-user technology statuses, linked through a unique `userId`; overall progress counts completed technologies.
 - **JobApplications:** job details, status and notes, linked through `userId`.
 

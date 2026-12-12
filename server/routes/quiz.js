@@ -11,7 +11,7 @@ router.get("/categories", (_req, res) => res.json(supportedCategories));
 
 router.get("/improvement-plan", async (req, res, next) => {
   try {
-    const attempts = await Assessment.find({ userId: req.user._id }).sort({ createdAt: -1 }).select("category questions quizScore correctCount totalQuestions createdAt").lean();
+    const attempts = await Assessment.find({ userId: req.user._id, status: { $ne: "in_progress" } }).sort({ createdAt: -1 }).select("category questions quizScore correctCount totalQuestions createdAt").lean();
     const topicsByCategory = Object.fromEntries(Object.entries(quizBank).map(([category, questions]) => [category, new Map(questions.map((question) => [question.question, question.topic]))]));
     const grouped = new Map();
     for (const attempt of attempts) {
@@ -63,67 +63,110 @@ router.get("/improvement-plan", async (req, res, next) => {
 
 router.get("/", async (req, res, next) => {
   try {
-    const attempts = await Assessment.find({ userId: req.user._id }).sort({ createdAt: -1 }).select("category questions quizScore correctCount totalQuestions improvementTip createdAt");
+    const attempts = await Assessment.find({ userId: req.user._id, status: { $ne: "in_progress" } }).sort({ createdAt: -1 }).select("category questions quizScore correctCount totalQuestions improvementTip createdAt");
     return res.json(attempts);
   } catch (error) { return next(error); }
 });
 
-router.post("/generate", (req, res) => {
-  const category = String(req.body.category || "");
-  const questions = quizBank[category];
-  if (!questions) return res.status(400).json({ message: `Choose a supported category: ${supportedCategories.join(", ")}.` });
-  return res.json({ category, questions: questions.map(({ question, options, topic }, index) => ({ id: index, question, options, topic })) });
+router.post("/generate", async (req, res, next) => {
+  try {
+    const category = String(req.body.category || "");
+    const questionCount = Number(req.body.questionCount ?? 5);
+    if (!quizBank[category]) return res.status(400).json({ message: `Choose a supported category: ${supportedCategories.join(", ")}.` });
+    if (![5, 10].includes(questionCount)) return res.status(400).json({ message: "Question count must be 5 or 10." });
+    if (!process.env.GEMINI_API_KEY) return res.status(503).json({ message: "Question generation is not configured. Add GEMINI_API_KEY to the backend environment and restart the server." });
+
+    const previous = await Assessment.find({ userId: req.user._id, category, status: { $ne: "in_progress" } })
+      .sort({ createdAt: -1 }).limit(5).select("questions.question").lean();
+    const recentlyUsed = previous.flatMap((attempt) => (attempt.questions || []).map((item) => item.question)).slice(0, 30);
+    const model = process.env.GEMINI_MODEL || "gemini-3.7-flash";
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: `Create exactly ${questionCount} distinct beginner-to-intermediate multiple-choice quiz questions for ${category}, suitable for a college web-development student. Vary the concepts and difficulty. Do not repeat or closely rephrase these questions from the student's recent attempts: ${JSON.stringify(recentlyUsed)}. Each question must have exactly 4 distinct options and exactly one correct option. Include a concise, educational explanation that explains the correct answer. Return only valid JSON in this shape: {"questions":[{"question":"...","topic":"...","options":["...","...","...","..."],"correctOption":0,"explanation":"..."}]}. correctOption is a zero-based integer. Do not include markdown fences.` }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 5000 },
+      }),
+    });
+    if (!response.ok) {
+      const providerError = await response.json().catch(() => ({}));
+      console.error("Gemini question generation failed:", response.status, providerError.error?.message || response.statusText);
+      return res.status(502).json({ message: "The question service could not generate this quiz right now. Please try again shortly." });
+    }
+    const providerData = await response.json();
+    const text = providerData.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
+    let generated;
+    try { generated = JSON.parse(text); } catch { return res.status(502).json({ message: "The question service returned an invalid quiz. Please try again." }); }
+    const questions = generated?.questions;
+    const validQuestions = Array.isArray(questions) && questions.length === questionCount && questions.every((item) =>
+      typeof item.question === "string" && item.question.trim().length > 5 &&
+      typeof item.topic === "string" && item.topic.trim().length > 0 &&
+      Array.isArray(item.options) && item.options.length === 4 && item.options.every((option) => typeof option === "string" && option.trim()) &&
+      new Set(item.options.map((option) => option.trim().toLowerCase())).size === 4 &&
+      Number.isInteger(item.correctOption) && item.correctOption >= 0 && item.correctOption < 4 &&
+      typeof item.explanation === "string" && item.explanation.trim().length > 0
+    );
+    if (!validQuestions || new Set(questions.map((item) => item.question.trim().toLowerCase())).size !== questionCount) {
+      return res.status(502).json({ message: "The question service returned an incomplete quiz. Please try generating it again." });
+    }
+
+    const attempt = await Assessment.create({ userId: req.user._id, category, status: "in_progress", totalQuestions: questionCount, questions });
+    return res.status(201).json({ assessmentId: attempt._id, category, questions: attempt.questions.map((item) => ({ id: item._id, question: item.question, topic: item.topic, options: item.options })) });
+  } catch (error) {
+    if (error.name === "TimeoutError" || error.name === "AbortError") return res.status(504).json({ message: "Question generation timed out. Please try again." });
+    return next(error);
+  }
 });
 
 router.post("/submit", async (req, res, next) => {
   try {
-    const category = String(req.body.category || "");
-    const source = quizBank[category];
+    const assessmentId = String(req.body.assessmentId || "");
     const answers = req.body.answers;
-    if (!source) return res.status(400).json({ message: "Choose a supported quiz category." });
-    if (!Array.isArray(answers) || answers.length !== source.length) return res.status(400).json({ message: "Submit one answer for every question." });
-
-    const byIndex = new Map();
+    if (!assessmentId || !Array.isArray(answers)) return res.status(400).json({ message: "Assessment and answers are required." });
+    const attempt = await Assessment.findOne({ _id: assessmentId, userId: req.user._id });
+    if (!attempt) return res.status(404).json({ message: "Assessment not found." });
+    if (attempt.status !== "in_progress") return res.status(409).json({ message: "This assessment has already been submitted." });
+    if (answers.length !== attempt.questions.length) return res.status(400).json({ message: "Submit one answer for every question." });
+    const byId = new Map();
     for (const answer of answers) {
-      const questionIndex = Number(answer.questionIndex);
+      const questionId = String(answer.questionId || "");
       const selectedOptionIndex = Number(answer.selectedOptionIndex);
-      if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= source.length || byIndex.has(questionIndex)) {
+      const question = attempt.questions.id(questionId);
+      if (!question || byId.has(questionId) || !Number.isInteger(selectedOptionIndex) || selectedOptionIndex < 0 || selectedOptionIndex >= question.options.length) {
         return res.status(400).json({ message: "Answers contain a missing, duplicate or invalid question." });
       }
-      if (!Number.isInteger(selectedOptionIndex) || selectedOptionIndex < 0 || selectedOptionIndex >= source[questionIndex].options.length) {
-        return res.status(400).json({ message: "Choose a valid option for each question." });
-      }
-      byIndex.set(questionIndex, selectedOptionIndex);
+      byId.set(questionId, selectedOptionIndex);
     }
 
-    const results = source.map((question, index) => ({
-      question: question.question,
-      topic: question.topic,
-      options: question.options,
-      userAnswer: question.options[byIndex.get(index)],
-      isCorrect: byIndex.get(index) === question.correct,
-    }));
+    const results = attempt.questions.map((question) => {
+      const selectedOptionIndex = byId.get(String(question._id));
+      const isCorrect = selectedOptionIndex === question.correctOption;
+      question.userAnswer = question.options[selectedOptionIndex];
+      question.isCorrect = isCorrect;
+      return {
+        question: question.question, topic: question.topic, options: question.options,
+        userAnswer: question.userAnswer, correctAnswer: question.options[question.correctOption],
+        explanation: question.explanation, isCorrect,
+      };
+    });
     const correctCount = results.filter((item) => item.isCorrect).length;
-    const quizScore = Math.round((correctCount / source.length) * 100);
+    const quizScore = Math.round((correctCount / attempt.questions.length) * 100);
     const improvementTip = quizScore >= 80
       ? "Great work. Keep practicing and review the concepts behind any missed answers."
-      : `Review the ${category} fundamentals and retry this assessment to track your progress.`;
-    const attempt = await Assessment.create({
-      userId: req.user._id,
-      category,
-      questions: results,
-      quizScore,
-      correctCount,
-      totalQuestions: source.length,
-      improvementTip,
-    });
+      : `Review the ${attempt.category} fundamentals and retry this assessment to track your progress.`;
+    attempt.status = "completed";
+    attempt.quizScore = quizScore;
+    attempt.correctCount = correctCount;
+    attempt.improvementTip = improvementTip;
+    await attempt.save();
     return res.status(201).json({
       _id: attempt._id,
-      category,
+      category: attempt.category,
       questions: results,
       correctCount,
-      incorrectCount: source.length - correctCount,
-      totalQuestions: source.length,
+      incorrectCount: attempt.questions.length - correctCount,
+      totalQuestions: attempt.questions.length,
       quizScore,
       performanceLevel: quizScore >= 80 ? "Excellent" : quizScore >= 60 ? "Good progress" : "Keep practicing",
       improvementTip,
