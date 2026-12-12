@@ -70,18 +70,12 @@ export default function DashboardPage() {
             <div style={{ display: "flex", alignItems: "center", gap: ".55rem", marginBottom: ".35rem", color: "var(--primary)" }}><Target size={19} /><span style={{ fontSize: ".78rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>Personal career snapshot</span></div>
             <h2 style={{ fontSize: "1.45rem", fontWeight: 850, marginBottom: ".3rem" }}>Career Fit</h2>
             <p style={{ color: "var(--muted-fg)", fontSize: ".9rem", marginBottom: ".9rem" }}>Your latest assessment scores mapped to the skills your target role needs.</p>
-            <div style={{ display: "flex", alignItems: "end", gap: ".55rem", flexWrap: "wrap" }}>
-              <label style={{ display: "grid", gap: ".3rem", minWidth: 220, color: "var(--muted-fg)", fontSize: ".8rem", fontWeight: 650 }} htmlFor="career-target-role">Target role
-                <select id="career-target-role" value={targetRole} onChange={(event) => setTargetRole(event.target.value)}>
-                  <option value="">Choose a role</option><option>Frontend Developer</option><option>Backend Developer</option><option>Full-Stack Developer</option>
-                </select>
-              </label>
-              <button type="button" className="btn btn-primary btn-sm" onClick={saveTargetRole} disabled={savingRole || !targetRole || targetRole === (summary?.careerFit?.targetRole || "")}>{savingRole ? "Saving…" : "Update fit"}</button>
-            </div>
-            <p style={{ color: "var(--muted-fg)", fontSize: ".78rem", marginTop: ".45rem" }}>Rule-based result from your saved quizzes. No AI-generated score.</p>
+            <p style={{ color: "var(--muted-fg)", fontSize: ".85rem", marginBottom: ".55rem" }}>{careerFit?.targetRole ? <>Current target: <strong style={{ color: "var(--foreground)" }}>{careerFit.targetRole}</strong></> : "Choose a target domain below to see your role fit."}</p>
+            <a href="#career-domain" className="btn btn-outline btn-sm">{careerFit?.targetRole ? "Change target domain" : "Choose target domain"} <ArrowRight size={14} /></a>
+            <p style={{ color: "var(--muted-fg)", fontSize: ".78rem", marginTop: ".55rem" }}>Rule-based result from your saved quizzes. No AI-generated score.</p>
           </div>
           <div style={{ padding: "1rem", borderRadius: "var(--radius-md)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-            {!targetRole ? <><p style={{ fontWeight: 750 }}>Choose your goal role</p><p style={{ color: "var(--muted-fg)", fontSize: ".84rem", marginTop: ".3rem" }}>We’ll compare it with your assessment history.</p></> : <>
+            {!careerFit ? <><p style={{ fontWeight: 750 }}>{targetRole ? "Save your target domain" : "Your role readiness"}</p><p style={{ color: "var(--muted-fg)", fontSize: ".84rem", marginTop: ".3rem" }}>{targetRole ? "Save your selection below to calculate your score." : "Choose a target domain below to compare your assessment history."}</p></> : <>
               <div style={{ display: "flex", justifyContent: "space-between", gap: ".6rem", alignItems: "center" }}><span style={{ color: "var(--muted-fg)", fontSize: ".83rem" }}>Readiness score</span><strong style={{ color: "var(--primary)", fontSize: "1.6rem" }}>{careerFit?.score == null ? "—" : `${careerFit.score}%`}</strong></div>
               <p style={{ fontSize: ".82rem", fontWeight: 700, marginTop: ".15rem" }}>{targetRole}</p>
               <div role="progressbar" aria-label="Career readiness score" aria-valuenow={careerFit?.score ?? 0} aria-valuemin="0" aria-valuemax="100" style={{ height: 8, borderRadius: 10, overflow: "hidden", background: "var(--muted-bg)", margin: ".6rem 0 .45rem" }}><div style={{ width: `${careerFit?.score ?? 0}%`, height: "100%", background: "linear-gradient(90deg, #6366f1, #a855f7)", transition: "width .25s ease" }} /></div>
@@ -122,6 +116,25 @@ export default function DashboardPage() {
         </Link>)}
       </div>
 
+      <section id="career-domain" className="card" style={{ marginBottom: "2rem", padding: "1.15rem 1.2rem", scrollMarginTop: "6rem" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+          <div><h2 style={{ fontSize: "1.05rem", fontWeight: 750 }}>Choose Your Target Domain</h2><p style={{ color: "var(--muted-fg)", fontSize: ".83rem" }}>Career Fit will compare this role with your saved assessment scores.</p></div>
+          <div style={{ display: "flex", alignItems: "end", gap: ".55rem", flexWrap: "wrap" }}>
+            <label style={{ display: "grid", gap: ".3rem", minWidth: 220, color: "var(--muted-fg)", fontSize: ".8rem", fontWeight: 650 }} htmlFor="career-target-role">Target domain
+              <select id="career-target-role" value={targetRole} onChange={(event) => setTargetRole(event.target.value)}>
+                <option value="">Choose a domain</option><option>Frontend Developer</option><option>Backend Developer</option><option>Full-Stack Developer</option>
+              </select>
+            </label>
+            <button type="button" className="btn btn-primary btn-sm" onClick={saveTargetRole} disabled={savingRole || !targetRole || targetRole === (summary?.careerFit?.targetRole || "")}>{savingRole ? "Saving…" : "Update Career Fit"}</button>
+          </div>
+        </div>
+      </section>
+
+      <div className="card" style={{ marginBottom: "1.5rem" }}>
+        <h2 style={{ fontSize: "1.05rem", fontWeight: 750, marginBottom: ".8rem" }}>Recent Activity</h2>
+        {summary?.recentActivities?.length ? <div style={{ display: "grid", gap: ".65rem" }}>{summary.recentActivities.map((activity, index) => <div key={`${activity.type}-${index}`} style={{ display: "flex", justifyContent: "space-between", gap: "1rem", borderBottom: "1px solid var(--card-border)", paddingBottom: ".55rem" }}><span>{activity.label}</span><span style={{ color: "var(--muted-fg)", fontSize: ".85rem", textAlign: "right" }}>{activity.detail} · {new Date(activity.date).toLocaleDateString()}</span></div>)}</div> : <p style={{ color: "var(--muted-fg)", fontSize: ".88rem" }}>Activity will appear here as you use ElevateIQ.</p>}
+      </div>
+
       <section className="card" style={{ marginBottom: "2rem", padding: "1rem 1.2rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: ".8rem", alignItems: "center", flexWrap: "wrap", marginBottom: ".65rem" }}>
           <div><h2 style={{ fontSize: "1rem", fontWeight: 750 }}>Learning Progress</h2><p style={{ color: "var(--muted-fg)", fontSize: ".8rem" }}>Quick view · saved to your account</p></div>
@@ -131,11 +144,6 @@ export default function DashboardPage() {
         <div style={{ display: "flex", justifyContent: "space-between", gap: ".5rem", flexWrap: "wrap", color: "var(--muted-fg)", fontSize: ".78rem", marginBottom: ".65rem" }}>{(summary.learningProgress?.technologies || []).map(({ technology, status }) => <span key={technology}><strong style={{ color: "var(--foreground)" }}>{technology}</strong>: {status}</span>)}</div>
         <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}><Link to="/learning-progress" className="btn btn-outline btn-sm"><TrendingUp size={14} /> Update progress</Link><Link to="/learning-resources" className="btn btn-outline btn-sm"><BookOpen size={14} /> Resources</Link></div>
       </section>
-
-      <div className="card">
-        <h2 style={{ fontSize: "1.05rem", fontWeight: 750, marginBottom: "0.8rem" }}>Recent Activity</h2>
-        {summary?.recentActivities?.length ? <div style={{ display: "grid", gap: "0.65rem" }}>{summary.recentActivities.map((activity, index) => <div key={`${activity.type}-${index}`} style={{ display: "flex", justifyContent: "space-between", gap: "1rem", borderBottom: "1px solid var(--card-border)", paddingBottom: "0.55rem" }}><span>{activity.label}</span><span style={{ color: "var(--muted-fg)", fontSize: "0.85rem", textAlign: "right" }}>{activity.detail} · {new Date(activity.date).toLocaleDateString()}</span></div>)}</div> : <p style={{ color: "var(--muted-fg)", fontSize: "0.88rem" }}>Activity will appear here as you use ElevateIQ.</p>}
-      </div>
     </>}
   </div>;
 }
