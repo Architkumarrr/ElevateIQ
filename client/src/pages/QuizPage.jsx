@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, Brain, CheckCircle, Code, Database, Play, RotateCcw, Server, Sparkles, Trophy, XCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Brain, CheckCircle, Code, Database, Play, RotateCcw, Server, Sparkles, Trophy, XCircle, Network } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import api from "../lib/api";
 
@@ -10,6 +10,11 @@ const TOPICS = [
   { name: "React", icon: Brain, desc: "Components, props, Hooks and state" },
   { name: "Node.js", icon: Server, desc: "Node runtime, Express and APIs" },
   { name: "MongoDB", icon: Database, desc: "Documents, Mongoose and queries" },
+  { name: "DSA", icon: Brain, desc: "Data structures, algorithms and complexity" },
+  { name: "DBMS", icon: Database, desc: "SQL, keys, normalization and transactions" },
+  { name: "OOP", icon: Code, desc: "Classes, objects and core OOP principles" },
+  { name: "Operating Systems", icon: Server, desc: "Processes, memory and CPU scheduling" },
+  { name: "Computer Networks", icon: Network, desc: "HTTP, TCP/IP, DNS and network basics" },
 ];
 
 export default function QuizPage() {

@@ -101,8 +101,30 @@ router.get("/improvement-plan", async (req, res, next) => {
       "Documents and Collections": "Model a small collection and practice filtering documents by fields.",
       "Mongoose Models": "Define a Mongoose schema with required fields and validation, then create a record.",
       "MongoDB Updates": "Practice updating selected fields with $set and verify the resulting document.",
+      "Complexity Analysis": "Trace the algorithm with inputs of size 1, 2, 4 and 8, then count how the number of steps grows.",
+      "Stacks and Queues": "Implement a stack and queue with arrays, then write down which end each operation uses.",
+      Trees: "Draw a small binary tree and practice inorder, preorder and postorder traversal by hand.",
+      Graphs: "Represent a small graph with an adjacency list and trace breadth-first search using a queue.",
+      "Dynamic Programming": "Start with a recursive solution, identify repeated subproblems and build a memoization table.",
+      "Keys and Constraints": "Design two related tables and mark primary, foreign and unique keys before writing sample rows.",
+      "Transactions and ACID": "Walk through a money transfer example and explain atomicity, consistency, isolation and durability.",
+      "SQL Queries": "Write SELECT queries using WHERE, GROUP BY and HAVING against a small sample table.",
+      Normalization: "Split a table with repeated data into related tables and explain which update anomaly is removed.",
+      Encapsulation: "Keep object fields private and expose validated methods for reading or changing their state.",
+      Inheritance: "Sketch a base class and a child class, then identify which behavior is inherited or overridden.",
+      Polymorphism: "Create two classes with the same method name and compare their behavior through a shared interface.",
+      Abstraction: "Describe a feature using its public operations first, then hide the internal implementation details.",
+      "Classes and Objects": "Model a familiar entity as a class, list its state, and create two objects with different values.",
+      "Processes and Threads": "Compare a process and a thread by listing the resources each one shares or owns.",
+      "CPU Scheduling": "Use a small set of process arrival and burst times to calculate round-robin waiting time.",
+      "Memory Management": "Translate a few virtual addresses using a simple page table and identify page faults.",
+      Deadlocks: "Use a resource-allocation graph to check whether processes are waiting in a cycle.",
+      "Transport Layer": "Compare TCP and UDP for a file transfer, a live call and a short DNS lookup.",
+      "DNS and Addressing": "Trace what happens from entering a domain name to resolving it to an IP address.",
+      HTTP: "Inspect a request and response and explain the method, status code, headers and body.",
+      "Network Security": "Compare plain HTTP with HTTPS and identify the role TLS plays in protecting a connection.",
     };
-    const resources = { HTML: "https://developer.mozilla.org/en-US/docs/Web/HTML", CSS: "https://developer.mozilla.org/en-US/docs/Web/CSS", JavaScript: "https://developer.mozilla.org/en-US/docs/Web/JavaScript", React: "https://react.dev/learn", "Node.js": "https://nodejs.org/en/learn", MongoDB: "https://www.mongodb.com/docs/" };
+    const resources = { HTML: "https://developer.mozilla.org/en-US/docs/Web/HTML", CSS: "https://developer.mozilla.org/en-US/docs/Web/CSS", JavaScript: "https://developer.mozilla.org/en-US/docs/Web/JavaScript", React: "https://react.dev/learn", "Node.js": "https://nodejs.org/en/learn", MongoDB: "https://www.mongodb.com/docs/", DSA: "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/", DBMS: "https://www.postgresql.org/docs/current/tutorial.html", OOP: "https://docs.oracle.com/javase/tutorial/java/concepts/", "Operating Systems": "https://pages.cs.wisc.edu/~remzi/OSTEP/", "Computer Networks": "https://developer.mozilla.org/en-US/docs/Web/HTTP" };
     const technologies = [...grouped.values()].map((group) => {
       const topics = [...group.topicTotals.values()].map((stat) => ({ ...stat, percentage: Math.round(stat.correct / stat.total * 100), status: stat.correct / stat.total < 0.7 ? "Improve" : stat.correct / stat.total >= 0.8 ? "Strong" : "Practice" }))
         .sort((a, b) => a.percentage - b.percentage);

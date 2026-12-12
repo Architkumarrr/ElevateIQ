@@ -12,6 +12,7 @@ const publicUser = (user) => ({
   imageUrl: user.imageUrl,
   industry: user.industry,
   careerInterests: user.careerInterests || [],
+  targetRole: user.targetRole || "",
   bio: user.bio,
   experience: user.experience,
   skills: user.skills || [],
@@ -57,7 +58,7 @@ router.post("/login", async (req, res, next) => {
 router.get("/me", protect, (req, res) => res.json(publicUser(req.user)));
 router.put("/profile", protect, async (req, res, next) => {
   try {
-    const allowed = ["name", "email", "industry", "careerInterests", "bio", "experience", "skills", "state", "college", "education"];
+    const allowed = ["name", "email", "industry", "careerInterests", "targetRole", "bio", "experience", "skills", "state", "college", "education"];
     const updates = {};
     for (const key of allowed) if (req.body[key] !== undefined) updates[key] = req.body[key];
     if (updates.name !== undefined) updates.name = String(updates.name).trim();
@@ -67,6 +68,9 @@ router.put("/profile", protect, async (req, res, next) => {
     }
     if (updates.careerInterests !== undefined && (!Array.isArray(updates.careerInterests) || updates.careerInterests.some((item) => typeof item !== "string"))) {
       return res.status(400).json({ message: "Career interests must be a list of text values." });
+    }
+    if (updates.targetRole !== undefined && !["", "Frontend Developer", "Backend Developer", "Full-Stack Developer"].includes(updates.targetRole)) {
+      return res.status(400).json({ message: "Choose a supported target role." });
     }
     if (updates.email && !/^\S+@\S+\.\S+$/.test(updates.email)) return res.status(400).json({ message: "Enter a valid email address." });
     if (!updates.name && req.body.name !== undefined) return res.status(400).json({ message: "Name cannot be empty." });

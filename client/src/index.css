@@ -1028,6 +1028,7 @@ textarea {
 }
 
 @media (max-width: 768px) {
+  .career-fit-overview { grid-template-columns: 1fr !important; }
   .hero-heading {
     font-size: 1.65rem;
     line-height: 1.25;

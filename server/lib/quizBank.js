@@ -41,6 +41,41 @@ const quizBank = {
     { question: "Which MongoDB type is commonly used as a document identifier?", topic: "MongoDB Data Types", options: ["ObjectId", "Float32", "DateOnly", "CharId"], correct: 0 },
     { question: "Why add an index to a frequently queried field?", topic: "Indexes and Queries", options: ["To speed up lookups", "To encrypt the field", "To allow duplicate database names", "To convert it to an array"], correct: 0 },
   ],
+  DSA: [
+    { question: "Which data structure follows last-in, first-out order?", topic: "Stacks and Queues", options: ["Queue", "Stack", "Tree", "Graph"], correct: 1 },
+    { question: "What is the average time complexity of searching a sorted array with binary search?", topic: "Complexity Analysis", options: ["O(1)", "O(log n)", "O(n)", "O(n²)"], correct: 1 },
+    { question: "Which traversal visits the left subtree, node, then right subtree?", topic: "Trees", options: ["Preorder", "Postorder", "Inorder", "Level order"], correct: 2 },
+    { question: "Which data structure is commonly used for breadth-first graph traversal?", topic: "Graphs", options: ["Stack", "Queue", "Heap", "Hash map"], correct: 1 },
+    { question: "Which technique solves a problem by combining results of overlapping subproblems?", topic: "Dynamic Programming", options: ["Dynamic programming", "Linear search", "Selection sort", "Hashing"], correct: 0 },
+  ],
+  DBMS: [
+    { question: "Which key uniquely identifies each row in a relational table?", topic: "Keys and Constraints", options: ["Foreign key", "Primary key", "Candidate value", "Index only"], correct: 1 },
+    { question: "What does the atomicity property in ACID ensure?", topic: "Transactions and ACID", options: ["A transaction happens completely or not at all", "Queries always run in parallel", "Every table has a primary key", "Data is stored alphabetically"], correct: 0 },
+    { question: "Which SQL clause filters grouped results after aggregation?", topic: "SQL Queries", options: ["WHERE", "ORDER BY", "HAVING", "LIMIT"], correct: 2 },
+    { question: "What is the main goal of normalization?", topic: "Normalization", options: ["Reduce redundant data and update anomalies", "Encrypt every column", "Increase duplicate records", "Remove all relationships"], correct: 0 },
+    { question: "A foreign key is primarily used to do what?", topic: "Keys and Constraints", options: ["Compress a table", "Link related records and enforce referential integrity", "Sort rows by default", "Replace every index"], correct: 1 },
+  ],
+  OOP: [
+    { question: "Which OOP principle bundles data with methods that operate on it?", topic: "Encapsulation", options: ["Inheritance", "Encapsulation", "Iteration", "Compilation"], correct: 1 },
+    { question: "Which principle lets a class reuse and extend another class's behavior?", topic: "Inheritance", options: ["Abstraction", "Inheritance", "Encapsulation", "Overloading"], correct: 1 },
+    { question: "Using one interface with different implementations is an example of what?", topic: "Polymorphism", options: ["Polymorphism", "Normalization", "Recursion", "Serialization"], correct: 0 },
+    { question: "Which concept hides implementation details and exposes essential behavior?", topic: "Abstraction", options: ["Abstraction", "Inheritance", "Instantiation", "Compilation"], correct: 0 },
+    { question: "What is a constructor commonly used for?", topic: "Classes and Objects", options: ["Initialize a new object's state", "Delete a class", "Override every method", "Create a database index"], correct: 0 },
+  ],
+  "Operating Systems": [
+    { question: "What is a process?", topic: "Processes and Threads", options: ["A program currently in execution", "A file extension", "A network protocol", "A database table"], correct: 0 },
+    { question: "Which scheduling approach gives each ready process a fixed time slice in rotation?", topic: "CPU Scheduling", options: ["First come, first served", "Round robin", "Shortest job first", "Priority only"], correct: 1 },
+    { question: "What is virtual memory primarily used for?", topic: "Memory Management", options: ["Give processes an address space that can use disk-backed memory", "Increase CPU clock speed", "Replace the file system", "Prevent all context switches"], correct: 0 },
+    { question: "Which condition is necessary for deadlock?", topic: "Deadlocks", options: ["Mutual exclusion", "Infinite memory", "No processes", "Single user mode"], correct: 0 },
+    { question: "A context switch saves and restores what?", topic: "Processes and Threads", options: ["CPU execution state between tasks", "Database schemas", "Browser styles", "Network cables"], correct: 0 },
+  ],
+  "Computer Networks": [
+    { question: "Which protocol provides reliable, ordered delivery between applications?", topic: "Transport Layer", options: ["UDP", "TCP", "IP", "ARP"], correct: 1 },
+    { question: "What does DNS do?", topic: "DNS and Addressing", options: ["Maps domain names to IP addresses", "Encrypts hard drives", "Assigns CSS styles", "Stores database indexes"], correct: 0 },
+    { question: "Which HTTP status code indicates a successful resource creation?", topic: "HTTP", options: ["200", "201", "301", "404"], correct: 1 },
+    { question: "What is the main purpose of an IP address?", topic: "DNS and Addressing", options: ["Identify a device/interface on an IP network", "Store a webpage", "Encrypt a password", "Name a JavaScript variable"], correct: 0 },
+    { question: "Which protocol is commonly used to secure HTTP communication?", topic: "Network Security", options: ["TLS", "FTP", "DHCP", "ICMP"], correct: 0 },
+  ],
 };
 
 module.exports = quizBank;

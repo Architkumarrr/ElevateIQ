@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
     imageUrl: { type: String },
     industry: { type: String },   // e.g. "tech-software-development"
     careerInterests: { type: [String], default: [] },
+    targetRole: { type: String, enum: ["", "Frontend Developer", "Backend Developer", "Full-Stack Developer"], default: "" },
     bio: { type: String },
     experience: { type: Number }, // years of experience
     skills: { type: [String], default: [] },
