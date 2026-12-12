@@ -64,7 +64,7 @@ export default function DashboardPage() {
 
     {error && <div className="alert alert-error"><AlertCircle size={16} />{error}</div>}
     {loading ? <div className="card" style={{ textAlign: "center", color: "var(--muted-fg)" }}>Loading your MongoDB activity…</div> : !error && <>
-      <section className="card" style={{ marginBottom: "1.5rem", overflow: "hidden", background: "linear-gradient(120deg, var(--card-bg), var(--primary-light))", border: "1px solid var(--card-border)" }}>
+      <section id="career-fit" className="card" style={{ marginBottom: "1.5rem", overflow: "hidden", background: "linear-gradient(120deg, var(--card-bg), var(--primary-light))", border: "1px solid var(--card-border)", scrollMarginTop: "6rem" }}>
         <div className="career-fit-overview" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.4fr) minmax(210px, .6fr)", gap: "1.25rem", alignItems: "center" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: ".55rem", marginBottom: ".35rem", color: "var(--primary)" }}><Target size={19} /><span style={{ fontSize: ".78rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>Personal career snapshot</span></div>

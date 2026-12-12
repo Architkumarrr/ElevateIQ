@@ -10,13 +10,14 @@ const links = [
   { label: "Job Tracker", href: "/applications", icon: Briefcase },
   { label: "Skill Plan", href: "/skill-plan", icon: Target },
   { label: "Learning", href: "/learning-resources", icon: BookOpen },
-  { label: "Progress", href: "/learning-progress", icon: TrendingUp },
+  { label: "Career Fit", href: "/dashboard#career-fit", icon: TrendingUp },
 ];
 
 export default function Header() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const careerFitActive = location.pathname === "/dashboard" && location.hash === "#career-fit";
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -43,8 +44,11 @@ export default function Header() {
           <span className="brand-text">Elevate<span className="brand-accent">IQ</span></span>
         </Link>
         <nav className="desktop-nav">
-          {user && <Link to="/dashboard" onClick={() => setUserMenuOpen(false)} className={`nav-link ${location.pathname === "/dashboard" ? "active" : ""}`}><LayoutDashboard size={16} /><span>Dashboard</span></Link>}
-          {user && links.map(({ label, href, icon: Icon }) => <Link key={href} to={href} title={label} aria-label={label} onClick={() => setUserMenuOpen(false)} className={`nav-link ${location.pathname === href ? "active" : ""}`}><Icon size={16} /><span>{label}</span></Link>)}
+          {user && <Link to="/dashboard" onClick={() => setUserMenuOpen(false)} className={`nav-link ${location.pathname === "/dashboard" && !careerFitActive ? "active" : ""}`}><LayoutDashboard size={16} /><span>Dashboard</span></Link>}
+          {user && links.map(({ label, href, icon: Icon }) => {
+            const active = href === "/dashboard#career-fit" ? careerFitActive : location.pathname === href;
+            return <Link key={href} to={href} title={label} aria-label={label} onClick={() => setUserMenuOpen(false)} className={`nav-link ${active ? "active" : ""}`}><Icon size={16} /><span>{label}</span></Link>;
+          })}
         </nav>
         <div className="header-actions">
           <button className="theme-toggle-btn" onClick={toggleTheme} aria-label="Toggle dark/light mode" title={theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button>
