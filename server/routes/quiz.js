@@ -7,6 +7,58 @@ const router = express.Router();
 router.use(protect);
 const supportedCategories = Object.keys(quizBank);
 
+async function requestGeminiQuiz(prompt) {
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const models = [...new Set([primaryModel, "gemini-3.6-flash"])];
+  let lastStatus = 503;
+  let lastMessage = "Gemini is temporarily unavailable.";
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+      let response;
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 5000 },
+          }),
+        });
+      } catch (error) {
+        lastStatus = 504;
+        lastMessage = error.name === "TimeoutError" || error.name === "AbortError" ? "Gemini request timed out." : "Could not reach Gemini.";
+        console.warn(`Gemini request failed for ${model}: ${lastMessage}`);
+        break;
+      }
+
+      if (response.ok) return response.json();
+      const providerError = await response.json().catch(() => ({}));
+      lastStatus = response.status;
+      lastMessage = providerError.error?.message || response.statusText;
+      console.warn(`Gemini request failed for ${model}: HTTP ${response.status} ${lastMessage}`);
+
+      if (/api key not valid|api_key_invalid|invalid api key/i.test(lastMessage)) {
+        const error = new Error("Gemini rejected the configured API key. Check GEMINI_API_KEY on the backend Render service.");
+        error.status = 503;
+        error.publicMessage = error.message;
+        throw error;
+      }
+      if (![404, 429, 500, 502, 503, 504].includes(response.status)) break;
+      if (response.status === 404) break;
+    }
+  }
+
+  const error = new Error(`Gemini question generation failed (HTTP ${lastStatus}): ${lastMessage}`);
+  error.status = lastStatus === 504 ? 504 : 503;
+  error.publicMessage = lastStatus === 504
+    ? "Gemini is taking too long to respond. Please try again."
+    : "Google Gemini is temporarily busy. We retried with a backup model; please try again in a moment.";
+  throw error;
+}
+
 router.get("/categories", (_req, res) => res.json(supportedCategories));
 
 router.get("/improvement-plan", async (req, res, next) => {
@@ -79,22 +131,8 @@ router.post("/generate", async (req, res, next) => {
     const previous = await Assessment.find({ userId: req.user._id, category, status: { $ne: "in_progress" } })
       .sort({ createdAt: -1 }).limit(5).select("questions.question").lean();
     const recentlyUsed = previous.flatMap((attempt) => (attempt.questions || []).map((item) => item.question)).slice(0, 30);
-    const model = process.env.GEMINI_MODEL || "gemini-3.7-flash";
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      signal: AbortSignal.timeout(45000),
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `Create exactly ${questionCount} distinct beginner-to-intermediate multiple-choice quiz questions for ${category}, suitable for a college web-development student. Vary the concepts and difficulty. Do not repeat or closely rephrase these questions from the student's recent attempts: ${JSON.stringify(recentlyUsed)}. Each question must have exactly 4 distinct options and exactly one correct option. Include a concise, educational explanation that explains the correct answer. Return only valid JSON in this shape: {"questions":[{"question":"...","topic":"...","options":["...","...","...","..."],"correctOption":0,"explanation":"..."}]}. correctOption is a zero-based integer. Do not include markdown fences.` }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 5000 },
-      }),
-    });
-    if (!response.ok) {
-      const providerError = await response.json().catch(() => ({}));
-      console.error("Gemini question generation failed:", response.status, providerError.error?.message || response.statusText);
-      return res.status(502).json({ message: "The question service could not generate this quiz right now. Please try again shortly." });
-    }
-    const providerData = await response.json();
+    const prompt = `Create exactly ${questionCount} distinct beginner-to-intermediate multiple-choice quiz questions for ${category}, suitable for a college web-development student. Vary the concepts and difficulty. Do not repeat or closely rephrase these questions from the student's recent attempts: ${JSON.stringify(recentlyUsed)}. Each question must have exactly 4 distinct options and exactly one correct option. Include a concise, educational explanation that explains the correct answer. Return only valid JSON in this shape: {"questions":[{"question":"...","topic":"...","options":["...","...","...","..."],"correctOption":0,"explanation":"..."}]}. correctOption is a zero-based integer. Do not include markdown fences.`;
+    const providerData = await requestGeminiQuiz(prompt);
     const text = providerData.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
     let generated;
     try { generated = JSON.parse(text); } catch { return res.status(502).json({ message: "The question service returned an invalid quiz. Please try again." }); }
@@ -114,7 +152,8 @@ router.post("/generate", async (req, res, next) => {
     const attempt = await Assessment.create({ userId: req.user._id, category, status: "in_progress", totalQuestions: questionCount, questions });
     return res.status(201).json({ assessmentId: attempt._id, category, questions: attempt.questions.map((item) => ({ id: item._id, question: item.question, topic: item.topic, options: item.options })) });
   } catch (error) {
-    if (error.name === "TimeoutError" || error.name === "AbortError") return res.status(504).json({ message: "Question generation timed out. Please try again." });
+    if (error.publicMessage) return res.status(error.status || 503).json({ message: error.publicMessage });
+    if (error.name === "TimeoutError" || error.name === "AbortError") return res.status(504).json({ message: "Gemini is taking too long to respond. Please try again." });
     return next(error);
   }
 });

@@ -33,7 +33,7 @@ The existing React and CSS design system is retained. Account and career data ar
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
-5. Set `GEMINI_API_KEY` in `server/.env` and in the deployed backend environment to enable fresh Skill Assessment questions. Keep this key server-side; never add it to the frontend. `GEMINI_MODEL` is optional and defaults to `gemini-3.7-flash`.
+5. Set `GEMINI_API_KEY` in `server/.env` and in the deployed backend environment to enable fresh Skill Assessment questions. Keep this key server-side; never add it to the frontend. `GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite`; the server retries temporary provider failures and tries a backup model.
 
 6. Keep `server/.env` private. It is ignored by Git; never paste its values into source files, Postman exports, or screenshots.
 
